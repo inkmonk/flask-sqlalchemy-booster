@@ -663,7 +663,7 @@ class EntitiesRouter(object):
             }
         }
     def mount_on(
-            self, app_or_bp, allow_unknown_fields=False, cache_handler=None,
+            self, app_or_bp, allow_unknown_fields=None, cache_handler=None,
             exception_handler=None,
             tmp_folder_path=None, celery_worker=None,
             register_schema_definition=None, register_views_map=None,
