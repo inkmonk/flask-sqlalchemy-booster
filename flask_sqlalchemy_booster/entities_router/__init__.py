@@ -580,7 +580,7 @@ class EntitiesRouter(object):
         Example:
 
         >>> def log_exception_and_return_json(e):
-        >>>     return error_json(400, e.message)
+        >>>     return error_json(400, str(e))
 
     celery_worker: Celery, optional
         A celery worker which will be used to run the async batch save operation.

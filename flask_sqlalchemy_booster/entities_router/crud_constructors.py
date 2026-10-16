@@ -120,7 +120,7 @@ def construct_get_view_function(
             if exception_handler:
                 return exception_handler(e)
             traceback.print_exc()
-            return error_json(400, e.message)
+            return error_json(400, str(e))
 
     if enable_caching and cache_handler is not None:
         if cache_key_determiner is None:
@@ -175,7 +175,7 @@ def construct_index_view_function(
             if exception_handler:
                 return exception_handler(e)
             traceback.print_exc()
-            return error_json(400, e.message)
+            return error_json(400, str(e))
 
     if enable_caching and cache_handler is not None:
         if cache_key_determiner is None:
@@ -342,7 +342,7 @@ def construct_post_view_function(
             if exception_handler:
                 return exception_handler(e)
             traceback.print_exc()
-            return error_json(400, e.message)
+            return error_json(400, str(e))
     return post
 
 def construct_put_view_function(
@@ -452,7 +452,7 @@ def construct_put_view_function(
             if exception_handler:
                 return exception_handler(e)
             traceback.print_exc()
-            return error_json(400, e.message)
+            return error_json(400, str(e))
 
     return put
 
@@ -524,7 +524,7 @@ def construct_patch_view_function(model_class, schema, pre_processors=None,
             if exception_handler:
                 return exception_handler(e)
             traceback.print_exc()
-            return error_json(400, e.message)
+            return error_json(400, str(e))
 
     return patch
 
@@ -595,7 +595,7 @@ def construct_delete_view_function(
             if exception_handler:
                 return exception_handler(e)
             traceback.print_exc()
-            return error_json(400, e.message)
+            return error_json(400, str(e))
     return delete
 
 
@@ -780,7 +780,7 @@ def construct_batch_save_view_function(
                 responses.append({
                     "status": "failure",
                     "code": 400,
-                    "error": e.message
+                    "error": str(e)
                 })
 
         status = "success"

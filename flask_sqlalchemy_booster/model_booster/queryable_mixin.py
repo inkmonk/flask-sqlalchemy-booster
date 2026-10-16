@@ -103,7 +103,7 @@ class QueryableMixin(object):
                 try:
                     setattr(self, key, value)
                 except Exception as e:
-                    print(key, value, e.message)
+                    print(key, value, str(e))
                     raise
             if isinstance(getattr(self, key), OrderingList):
                 getattr(self, key).reorder()
@@ -273,7 +273,7 @@ class QueryableMixin(object):
                 try:
                     setattr(self, key, value)
                 except Exception as e:
-                    print(key, value, e.message)
+                    print(key, value, str(e))
                     raise
             if isinstance(getattr(self, key), OrderingList):
                 getattr(self, key).reorder()
