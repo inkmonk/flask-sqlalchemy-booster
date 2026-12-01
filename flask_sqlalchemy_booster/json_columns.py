@@ -1,7 +1,7 @@
 from __future__ import absolute_import
 from sqlalchemy.types import TypeDecorator, TEXT
 from sqlalchemy.ext.mutable import Mutable
-from flask.json import _json as json
+import simplejson as json  # not stdlib json: it writes Decimal 500 as 500.0
 from .json_encoder import json_encoder
 
 

@@ -1,6 +1,6 @@
 from __future__ import absolute_import
 from flask.testing import FlaskClient
-from flask.json import _json as json
+import simplejson as json  # not stdlib json: it writes Decimal 500 as 500.0
 from .json_encoder import json_encoder
 from toolspy import merge
 

@@ -1,5 +1,5 @@
 from __future__ import absolute_import
-from flask_sqlalchemy import Model
+from flask_sqlalchemy.model import Model
 from sqlalchemy.ext.associationproxy import AssociationProxy, AssociationProxyInstance
 from sqlalchemy.orm import class_mapper
 from toolspy import all_subclasses, union

@@ -1,6 +1,76 @@
 from __future__ import absolute_import
-from flask_sqlalchemy import BaseQuery, Pagination
+from math import ceil
+from flask import abort, has_request_context, request
+from flask_sqlalchemy.query import Query as BaseQuery
+from flask_sqlalchemy.pagination import Pagination
 from six.moves import range
+
+
+def _page_args(page, per_page, error_out, max_per_page):
+    """The paging rules the API has always answered with (Flask-SQLAlchemy 2.5).
+
+    Flask-SQLAlchemy 3 differs in one case: per_page=0 is a 404 there, while
+    here it is an empty page (and pages == 0).
+    """
+    if has_request_context():
+        if page is None:
+            try:
+                page = int(request.args.get('page', 1))
+            except (TypeError, ValueError):
+                if error_out:
+                    abort(404)
+                page = 1
+        if per_page is None:
+            try:
+                per_page = int(request.args.get('per_page', 20))
+            except (TypeError, ValueError):
+                if error_out:
+                    abort(404)
+                per_page = 20
+    else:
+        if page is None:
+            page = 1
+        if per_page is None:
+            per_page = 20
+    if max_per_page is not None:
+        per_page = min(per_page, max_per_page)
+    if page < 1:
+        if error_out:
+            abort(404)
+        page = 1
+    if per_page < 0:
+        if error_out:
+            abort(404)
+        per_page = 20
+    return page, per_page
+
+
+class DistinctPagination(Pagination):
+    """A page of distinct rows that QueryBooster.paginate has already fetched.
+
+    Pagination.__init__ would run its own queries with Flask-SQLAlchemy 3's
+    rules, so the fields are set directly.
+    """
+
+    def __init__(self, query, page, per_page, total, items):
+        self.query = query
+        self.page = page
+        self.per_page = per_page
+        self.max_per_page = None
+        self.total = total
+        self.items = items
+
+    @property
+    def pages(self):
+        if self.per_page == 0 or not self.total:
+            return 0
+        return int(ceil(self.total / float(self.per_page)))
+
+    def prev(self, error_out=False):
+        return self.query.paginate(self.page - 1, self.per_page, error_out)
+
+    def next(self, error_out=False):
+        return self.query.paginate(self.page + 1, self.per_page, error_out)
 
 
 class QueryBooster(BaseQuery):
@@ -71,14 +141,18 @@ class QueryBooster(BaseQuery):
                 items = self.limit(bucket_size).offset(offset_to_start_from + bucket*bucket_size).all()
                 yield items
 
-    def paginate(self, *args, **kwargs):
-        pagination = super(QueryBooster, self).paginate(*args, **kwargs)
+    def paginate(self, page=None, per_page=None, error_out=True,
+                 max_per_page=None):
+        """A page of distinct rows. total counts distinct rows too.
+
+        Positional arguments are accepted (Flask-SQLAlchemy 3's paginate takes
+        keywords only) and the paging rules are _page_args'.
+        """
+        page, per_page = _page_args(page, per_page, error_out, max_per_page)
+        offset = (page - 1) * per_page
+        # The 404 for a page past the end is decided on the plain rows, as before.
+        if error_out and page != 1 and not self.limit(per_page).offset(offset).all():
+            abort(404)
         distinct_total = self.order_by(None).distinct().count()
-        items = self.distinct().limit(
-            pagination.per_page).offset(
-            (pagination.page - 1) * pagination.per_page
-            ).all()
-        return Pagination(
-            self, pagination.page, pagination.per_page,
-            distinct_total, items
-        )
+        items = self.distinct().limit(per_page).offset(offset).all()
+        return DistinctPagination(self, page, per_page, distinct_total, items)

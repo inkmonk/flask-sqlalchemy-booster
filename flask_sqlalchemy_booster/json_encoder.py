@@ -1,7 +1,7 @@
 from __future__ import absolute_import
 from datetime import datetime
 from decimal import Decimal
-from flask.json import _json
+import simplejson as _json  # not stdlib json: it writes Decimal 500 as 500.0
 from toolspy import dict_map
 from .utils import is_list_like, is_dict_like
 from collections import OrderedDict

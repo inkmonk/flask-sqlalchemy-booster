@@ -1,7 +1,7 @@
 from __future__ import absolute_import
 from flask import Flask, g, request
 from flask_sqlalchemy import SQLAlchemy
-from flask_sqlalchemy import _QueryProperty
+from flask_sqlalchemy.model import _QueryProperty
 from sqlalchemy.ext.declarative import declarative_base
 from .model_booster import ModelBooster
 from .query_booster import QueryBooster
@@ -10,7 +10,7 @@ import bleach
 from werkzeug.datastructures import MultiDict
 from decimal import Decimal
 import six
-from flask.json import _json as json
+import simplejson as json  # not stdlib json: it writes Decimal 500 as 500.0
 
 class QueryPropertyWithModelClass(_QueryProperty):
     """Subclassed to add the cls attribute to a query instance.
@@ -58,10 +58,11 @@ class FlaskSQLAlchemyBooster(SQLAlchemy):
         super(FlaskSQLAlchemyBooster, self).__init__(*args, **kwargs)
         # self.Query = QueryBooster
 
-    def make_declarative_base(self, model, metadata=None):
-        base = super(FlaskSQLAlchemyBooster, self).make_declarative_base(
-            model, metadata)
-        base.query = QueryPropertyWithModelClass(self)
+    def _make_declarative_base(self, model):
+        # Flask-SQLAlchemy 3 renamed make_declarative_base and dropped its
+        # metadata argument; _QueryProperty no longer takes the extension.
+        base = super(FlaskSQLAlchemyBooster, self)._make_declarative_base(model)
+        base.query = QueryPropertyWithModelClass()
         base.session = self.session
         return base
 
@@ -90,7 +91,8 @@ def sanitize_args():
 
 def sanitize_json():
     g.json = None
-    json_data = request.get_json()
+    # Werkzeug 3 answers 415 when get_json() is called on a non-JSON request.
+    json_data = request.get_json() if request.is_json else None
     if isinstance(json_data, dict):
         g.json = _sanitize_object(json_data)
     elif isinstance(json_data, list):

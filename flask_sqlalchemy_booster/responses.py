@@ -1,6 +1,6 @@
 from __future__ import absolute_import
-from flask.json import _json
-from flask_sqlalchemy import DefaultMeta
+import simplejson as _json  # not stdlib json: it writes Decimal 500 as 500.0
+from flask_sqlalchemy.model import DefaultMeta
 from flask import Response, request, render_template, g
 from functools import wraps
 from toolspy import deep_group, merge, add_kv_to_dict, boolify, all_subclasses
@@ -10,7 +10,7 @@ from sqlalchemy.sql import sqltypes
 from decimal import Decimal
 import dateutil.parser
 import math
-from flask_sqlalchemy import Pagination
+from flask_sqlalchemy.pagination import Pagination
 import traceback
 from schemalite.core import validate_dict
 from schemalite.validators import is_a_type_of, is_a_list_of_types_of
@@ -41,7 +41,8 @@ OPERATOR_FUNC = {
 def get_request_json():
     if 'json' in g:
         return g.json
-    return request.get_json()
+    # Werkzeug 3 answers 415 when get_json() is called on a non-JSON request.
+    return request.get_json() if request.is_json else None
 
 def get_request_args():
     if 'args' in g:
