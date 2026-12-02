@@ -64,13 +64,14 @@ def all_rels_including_subclasses(model_cls):
     )
 
 def nullify_empty_values_in_dict(d):
-    for k in d.keys():
+    for k in list(d.keys()):
         if d[k] == '':
             d[k] = None
     return d
 
 def remove_empty_values_in_dict(d):
-    for k in d.keys():
+    # list(): deleting while iterating a live keys() view raises on Python 3
+    for k in list(d.keys()):
         if d[k] == '':
             del d[k]
     return d
