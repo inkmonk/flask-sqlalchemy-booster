@@ -30,7 +30,7 @@ from six.moves import zip
 
 def permit_only_allowed_fields(data, fields_allowed_to_be_set=None, fields_forbidden_from_being_set=None):
     if fields_allowed_to_be_set and len(fields_allowed_to_be_set) > 0:
-        for k in data.keys():
+        for k in list(data.keys()):
             if k not in fields_allowed_to_be_set:
                 del data[k]
     if fields_forbidden_from_being_set and len(fields_forbidden_from_being_set) > 0:
@@ -623,7 +623,11 @@ def construct_batch_save_view_function(
         result_saving_instance_getter=None,
         run_as_async_task=False,
         update_only=False, create_only=False,
-        skip_pre_processors=False, skip_post_processors=False):
+        skip_pre_processors=False, skip_post_processors=False,
+        csv_rows_reader=None):
+    """csv_rows_reader(file_path, model_class) -> list of row dicts, lets the
+    application parse an uploaded CSV itself. When omitted the library's own
+    csv.DictReader path is used."""
 
     def determine_response_for_input_row(
             input_row, existing_instance, raw_input_row,
@@ -830,13 +834,16 @@ def construct_batch_save_view_function(
         if request.headers['Content-Type'].startswith("multipart/form-data"):
             data_file_path = save_file_from_request(
                 request.files['file'], location=tmp_folder_path)
-            with open(data_file_path) as csv_file:
-                csv_reader = csv.DictReader(csv_file)
-                rows = [r for r in csv_reader]
-                rows = [convert_to_proper_types(
-                    remove_empty_values_in_dict(row),
-                    model_class) for row in rows]
-                input_data = rows
+            if csv_rows_reader is not None:
+                input_data = csv_rows_reader(data_file_path, model_class)
+            else:
+                with open(data_file_path) as csv_file:
+                    csv_reader = csv.DictReader(csv_file)
+                    rows = [r for r in csv_reader]
+                    rows = [convert_to_proper_types(
+                        remove_empty_values_in_dict(row),
+                        model_class) for row in rows]
+                    input_data = rows
             if request.form:
                 _update_only = request.form.get('update_only') or update_only
                 _create_only = request.form.get('create_only') or update_only

@@ -463,7 +463,7 @@ class QueryableMixin(object):
             if commit:
                 cls.session.commit()
             return model
-        except:
+        except Exception:
             cls.session.rollback()
             raise
 
@@ -497,7 +497,7 @@ class QueryableMixin(object):
             if commit:
                 cls.session.commit()
             return models
-        except:
+        except Exception:
             cls.session.rollback()
             raise
 
@@ -616,7 +616,7 @@ class QueryableMixin(object):
         """
         try:
             return cls.add(cls.new(**kwargs))
-        except:
+        except Exception:
             cls.session.rollback()
             raise
 
@@ -804,7 +804,7 @@ class QueryableMixin(object):
                     setattr(obj, key, value)
             try:
                 cls.session.commit()
-            except:
+            except Exception:
                 cls.session.rollback()
                 raise
         else:
@@ -829,7 +829,7 @@ class QueryableMixin(object):
         try:
             return cls.add_all([
                 cls.new(**kwargs) if kwargs is not None else None for kwargs in list_of_kwargs])
-        except:
+        except Exception:
             cls.session.rollback()
             raise
 
@@ -907,7 +907,7 @@ class QueryableMixin(object):
             objs.append(obj)
         try:
             return cls.add_all(objs)
-        except:
+        except Exception:
             cls.session.rollback()
             raise
 
@@ -949,7 +949,7 @@ class QueryableMixin(object):
             objs.append(obj)
         try:
             return cls.add_all(objs, commit=False)
-        except:
+        except Exception:
             cls.session.rollback()
             raise
 
@@ -1028,7 +1028,7 @@ class QueryableMixin(object):
             r = cls.query.filter(*criterion).update(kwargs, 'fetch')
             cls.session.commit()
             return r
-        except:
+        except Exception:
             cls.session.rollback()
             raise
 

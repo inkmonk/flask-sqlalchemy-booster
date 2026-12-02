@@ -743,7 +743,7 @@ def fetch_results_in_requested_format(
     if page:
         try:
             pagination = result.paginate(int(page), int(per_page))
-        except:
+        except Exception:
             raise Exception("PAGE_NOT_FOUND")
         return pagination
     else:
@@ -896,7 +896,7 @@ def process_args_and_render_json_list(q, **kwargs):
             default_offset=kwargs.pop('default_offset', None),
             default_page=kwargs.pop('default_page', None),
             default_per_page=kwargs.pop('default_per_page', None))
-    except:
+    except Exception:
         traceback.print_exc()
         per_page = request.args.get('per_page', PER_PAGE_ITEMS_COUNT)
         return as_json({

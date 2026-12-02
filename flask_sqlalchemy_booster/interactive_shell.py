@@ -84,7 +84,7 @@ def run_interactive_shell(app, db):
     try:
         import IPython
         IPython.embed()
-    except:
+    except Exception:
         import code
         code.interact(local=merge(locals(), globals()))
 

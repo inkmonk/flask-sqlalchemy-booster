@@ -19,7 +19,7 @@ class JSONEncodedStruct(TypeDecorator):
         if value is not None:
             try:
                 value = json.loads(value)
-            except:
+            except Exception:
                 value = None
         return value
 
