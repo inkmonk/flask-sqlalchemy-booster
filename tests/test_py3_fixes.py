@@ -61,3 +61,15 @@ def test_buckets_with_offsets_covers_every_item():
     q = _FakeQuery(25)
     got = [i for b in QueryBooster.buckets(q, bucket_size=10) for i in b]
     assert got == list(range(25))
+
+
+def test_batch_save_uses_application_csv_reader(tmp_path):
+    import inspect
+    from flask_sqlalchemy_booster.entities_router import BatchSave
+    from flask_sqlalchemy_booster.entities_router.crud_constructors import (
+        construct_batch_save_view_function)
+    reader = lambda path, model_class: []
+    assert BatchSave(csv_rows_reader=reader).csv_rows_reader is reader
+    assert BatchSave().csv_rows_reader is None
+    assert 'csv_rows_reader' in inspect.signature(
+        construct_batch_save_view_function).parameters
