@@ -30,7 +30,7 @@ from six.moves import zip
 
 def permit_only_allowed_fields(data, fields_allowed_to_be_set=None, fields_forbidden_from_being_set=None):
     if fields_allowed_to_be_set and len(fields_allowed_to_be_set) > 0:
-        for k in data.keys():
+        for k in list(data.keys()):
             if k not in fields_allowed_to_be_set:
                 del data[k]
     if fields_forbidden_from_being_set and len(fields_forbidden_from_being_set) > 0:

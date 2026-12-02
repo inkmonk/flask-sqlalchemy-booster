@@ -66,7 +66,7 @@ class QueryBooster(BaseQuery):
                 items_count = self.count()
         else:
             items_count = self.offset(offset_to_start_from).count()
-            no_of_buckets = items_count / bucket_size  + 1
+            no_of_buckets = items_count // bucket_size + 1
             for bucket in range(no_of_buckets):
                 items = self.limit(bucket_size).offset(offset_to_start_from + bucket*bucket_size).all()
                 yield items

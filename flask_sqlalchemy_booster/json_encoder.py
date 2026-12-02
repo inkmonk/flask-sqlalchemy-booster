@@ -7,7 +7,6 @@ from .utils import is_list_like, is_dict_like
 from collections import OrderedDict
 from types import FunctionType
 import six
-from past.builtins import long
 
 
 def _has_attribute(obj, name):
@@ -24,7 +23,7 @@ def _has_attribute(obj, name):
 def json_encoder(obj):
     if isinstance(obj, datetime):
         return obj.isoformat()
-    elif isinstance(obj, int) or isinstance(obj, long) or isinstance(obj, float):
+    elif isinstance(obj, (int, float)):
         return obj
     elif isinstance(obj, Decimal):
         return float(obj)
