@@ -10,7 +10,6 @@ from copy import deepcopy
 import inspect
 import six.moves.urllib.request, six.moves.urllib.parse, six.moves.urllib.error
 import functools
-import csv
 import traceback
 from . import entity_definition_keys as edk
 
@@ -23,7 +22,7 @@ from ..responses import (
     _serializable_params, serializable_obj, as_json,
     process_args_and_fetch_rows, convert_result_to_response)
 
-from ..utils import remove_empty_values_in_dict, save_file_from_request, convert_to_proper_types
+from ..utils import save_file_from_request, read_csv_rows
 
 from werkzeug.exceptions import Unauthorized
 from six.moves import zip
@@ -626,8 +625,8 @@ def construct_batch_save_view_function(
         skip_pre_processors=False, skip_post_processors=False,
         csv_rows_reader=None):
     """csv_rows_reader(file_path, model_class) -> list of row dicts, lets the
-    application parse an uploaded CSV itself. When omitted the library's own
-    csv.DictReader path is used."""
+    application parse an uploaded CSV itself. When omitted the library reads
+    the file with read_csv_rows."""
 
     def determine_response_for_input_row(
             input_row, existing_instance, raw_input_row,
@@ -837,16 +836,13 @@ def construct_batch_save_view_function(
             if csv_rows_reader is not None:
                 input_data = csv_rows_reader(data_file_path, model_class)
             else:
-                with open(data_file_path) as csv_file:
-                    csv_reader = csv.DictReader(csv_file)
-                    rows = [r for r in csv_reader]
-                    rows = [convert_to_proper_types(
-                        remove_empty_values_in_dict(row),
-                        model_class) for row in rows]
-                    input_data = rows
+                try:
+                    input_data = read_csv_rows(data_file_path, model_class)
+                except ValueError as e:
+                    return error_json(400, str(e))
             if request.form:
                 _update_only = request.form.get('update_only') or update_only
-                _create_only = request.form.get('create_only') or update_only
+                _create_only = request.form.get('create_only') or create_only
                 _skip_pre_processors = request.form.get('skip_pre_processors') or skip_pre_processors
                 _skip_post_processors = request.form.get('skip_post_processors') or skip_post_processors
         else:
