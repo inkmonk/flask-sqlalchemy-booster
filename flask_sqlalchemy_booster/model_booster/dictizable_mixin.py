@@ -14,7 +14,6 @@ from toolspy import all_subclasses
 from schemalite.core import func_and_desc
 from sqlalchemy.orm import class_mapper
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
-from past.builtins import long
 
 from ..json_columns import JSONEncodedStruct
 from ..json_encoder import json_encoder
@@ -40,7 +39,7 @@ def _set_fields_for_col(col_name, col, schema, forbidden, required):
         else:
             type_mapping = {
                 sqltypes.Integer: six.integer_types,
-                sqltypes.Numeric: (Decimal, float, int, long),
+                sqltypes.Numeric: (Decimal, float, int),
                 sqltypes.DateTime: (datetime,),
                 sqltypes.Date: (date,),
                 sqltypes.Unicode: (six.text_type, str),

@@ -7,13 +7,23 @@ from .utils import is_list_like, is_dict_like
 from collections import OrderedDict
 from types import FunctionType
 import six
-from past.builtins import long
+
+
+def _has_attribute(obj, name):
+    # Python 2's hasattr() returned False when the lookup raised any
+    # exception; Python 3's only does for AttributeError. Objects such as a
+    # Jinja Undefined raise other errors, so keep the Python 2 behaviour.
+    try:
+        getattr(obj, name)
+    except Exception:
+        return False
+    return True
 
 
 def json_encoder(obj):
     if isinstance(obj, datetime):
         return obj.isoformat()
-    elif isinstance(obj, int) or isinstance(obj, long) or isinstance(obj, float):
+    elif isinstance(obj, (int, float)):
         return obj
     elif isinstance(obj, Decimal):
         return float(obj)
@@ -23,7 +33,7 @@ def json_encoder(obj):
         return [[k, json_encoder(v)]
                 for k, v in obj.items()
                 if not (k == 'key' and isinstance(v, FunctionType))]
-    elif hasattr(obj, 'todict'):
+    elif _has_attribute(obj, 'todict'):
         return obj.todict()
     elif is_list_like(obj):
         return [json_encoder(i) for i in obj]
@@ -32,7 +42,7 @@ def json_encoder(obj):
     else:
         try:
             return _json.JSONEncoder().default(obj)
-        except:
+        except Exception:
             return six.text_type(obj)
 
 

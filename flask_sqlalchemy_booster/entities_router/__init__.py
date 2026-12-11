@@ -405,7 +405,8 @@ class BatchSave(EntityOperation):
             remove_property_keys_before_validation=False, remove_relationship_keys_before_validation=False,
             remove_assoc_proxy_keys_before_validation=False, input_schema_modifier=None,
             update_only=False, create_only=False,
-            skip_pre_processors=False, skip_post_processors=False):
+            skip_pre_processors=False, skip_post_processors=False,
+            csv_rows_reader=None):
         super(BatchSave, self).__init__(entity=entity)
         self.url = url
         self.view_function = view_function
@@ -420,6 +421,7 @@ class BatchSave(EntityOperation):
         self.create_only = create_only
         self.skip_pre_processors = skip_pre_processors
         self.skip_post_processors = skip_post_processors
+        self.csv_rows_reader = csv_rows_reader
         self.before_save = before_save
         self.after_save = after_save
         self.extra_actions_before_save = extra_actions_before_save
@@ -983,7 +985,8 @@ class EntitiesRouter(object):
                     run_as_async_task=batch_save_op.run_as_async_task,
                     update_only=batch_save_op.update_only, create_only=batch_save_op.create_only,
                     skip_pre_processors=batch_save_op.skip_pre_processors,
-                    skip_post_processors=batch_save_op.skip_post_processors
+                    skip_post_processors=batch_save_op.skip_post_processors,
+                    csv_rows_reader=batch_save_op.csv_rows_reader
                 )
                 batch_save_url = batch_save_op.url or "/batch-save/%s" % base_url
                 app_or_bp.route(

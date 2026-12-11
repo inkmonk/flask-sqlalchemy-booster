@@ -12,7 +12,8 @@ import os
 from sqlalchemy.sql import sqltypes
 from sqlalchemy import func
 import dateutil.parser
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+import csv
 import six
 from contextlib import contextmanager
 
@@ -24,7 +25,7 @@ def session_scope(session_creator):
     try:
         yield session
         session.commit()
-    except:
+    except Exception:
         session.rollback()
         raise
     finally:
@@ -64,13 +65,14 @@ def all_rels_including_subclasses(model_cls):
     )
 
 def nullify_empty_values_in_dict(d):
-    for k in d.keys():
+    for k in list(d.keys()):
         if d[k] == '':
             d[k] = None
     return d
 
 def remove_empty_values_in_dict(d):
-    for k in d.keys():
+    # list(): deleting while iterating a live keys() view raises on Python 3
+    for k in list(d.keys()):
         if d[k] == '':
             del d[k]
     return d
@@ -112,6 +114,48 @@ def convert_to_proper_types(data, model_class):
                 columns[attr_name].type)
             data[attr_name] = type_coerce_value(column_type, value)
     return data
+
+def read_csv_rows(file_path, model_class):
+    """Rows of a CSV file as dicts, with each cell converted to the type of
+    its column on model_class.
+
+    - an Excel BOM at the start of the file is ignored
+    - blank cells and cells missing from a short row are left out of the
+      row, so an update keeps the value already saved
+    - rows with no values at all are skipped
+    - raises ValueError with a readable message when the file is empty, is not
+      UTF-8 text, or has a cell that does not fit its column
+    """
+    columns = model_class.__mapper__.columns
+    rows = []
+    try:
+        with open(file_path, encoding='utf-8-sig', newline='') as csv_file:
+            reader = csv.DictReader(csv_file)
+            if reader.fieldnames is None:
+                raise ValueError("The CSV file is empty or has no header row")
+            for raw_row in reader:
+                row = {
+                    name: value for name, value in raw_row.items()
+                    if name is not None and value not in (None, '')}
+                if not row:
+                    continue
+                for name in row:
+                    if name not in columns:
+                        continue
+                    try:
+                        row[name] = cast_as_column_type(
+                            row[name], columns[name])
+                    except (ValueError, InvalidOperation):
+                        raise ValueError(
+                            "Row %d, column '%s': '%s' is not a valid value" % (
+                                reader.line_num, name, row[name]))
+                rows.append(row)
+    except UnicodeDecodeError:
+        raise ValueError(
+            "The file is not UTF-8 text. Save it as CSV UTF-8 and upload "
+            "it again")
+    return rows
+
 
 def cast_as_column_type(value, col):
     col_type = type(col.type)
